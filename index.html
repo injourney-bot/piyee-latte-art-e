@@ -1,0 +1,2512 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Piyee Coffee — Pouring Latte Art Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #1A1917;
+      --bg-panel: #24221F;
+      --espresso: #2C1A12;
+      --crema-dark: #6E3E22;
+      --crema-mid: #9A5F36;
+      --crema-light: #C99162;
+      --latte: #F4ECE0;
+      --latte-muted: #E5DAC8;
+      --yellow: #EAB308;
+      --yellow-bright: #F5C428;
+      --border: rgba(244, 236, 224, 0.12);
+      --border-strong: rgba(244, 236, 224, 0.24);
+      --danger: #E05246;
+      --ok: #59B37D;
+      --text-muted: rgba(229, 218, 200, 0.62);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-base);
+      background-image: radial-gradient(circle at 50% 42%, #292622 0%, #1A1917 68%, #131210 100%);
+      color: var(--latte);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    .app {
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      max-width: 1120px;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* TOP BAR */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(26, 25, 23, 0.88);
+      backdrop-filter: blur(10px);
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .brand-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1;
+    }
+
+    .brand-name {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      color: var(--latte);
+      white-space: nowrap;
+    }
+
+    .brand-tag {
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--yellow);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .top-controls::-webkit-scrollbar { display: none; }
+
+    .pill-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--latte-muted);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .pill-btn:active { transform: scale(0.95); }
+
+    .pill-btn.active {
+      background: rgba(234, 179, 8, 0.16);
+      border-color: var(--yellow);
+      color: var(--yellow-bright);
+    }
+
+    .pill-btn.mode-gyro {
+      background: var(--yellow);
+      border-color: var(--yellow-bright);
+      color: #1A1917;
+    }
+
+    .icon-only {
+      width: 30px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    /* INLINE NOTICE BANNER */
+    .inline-notice {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 4px 12px;
+      background: rgba(234, 179, 8, 0.12);
+      border-bottom: 1px solid rgba(234, 179, 8, 0.25);
+      color: var(--latte);
+      font-size: 10px;
+      font-weight: 600;
+      flex-shrink: 0;
+      z-index: 18;
+    }
+    .inline-notice.show { display: flex; }
+
+    /* MAIN STAGE WITH FLANKING VERTICAL LEVERS */
+    .workspace {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 56px 1fr 56px;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      position: relative;
+      touch-action: none;
+    }
+
+    @media (min-width: 720px) {
+      .workspace {
+        grid-template-columns: 84px 1fr 84px;
+        padding: 12px 28px;
+        gap: 20px;
+      }
+    }
+
+    /* TACTILE VERTICAL LEVERS */
+    .lever-col {
+      height: 100%;
+      max-height: 390px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 4px;
+      background: rgba(36, 34, 31, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      touch-action: none;
+    }
+
+    .lever-title {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .lever-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--yellow-bright);
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    .lever-track {
+      position: relative;
+      width: 28px;
+      flex: 1 1 auto;
+      min-height: 150px;
+      border-radius: 999px;
+      background: rgba(20, 19, 17, 0.9);
+      border: 1px solid var(--border-strong);
+      touch-action: none;
+      cursor: ns-resize;
+      overflow: visible;
+    }
+
+    .lever-zone {
+      position: absolute;
+      left: 3px;
+      right: 3px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    /* Zone hints on tracks */
+    .zone-angle-sweet {
+      bottom: 31.6%;
+      height: 28.4%;
+      background: rgba(234, 179, 8, 0.22);
+    }
+    .zone-angle-dump {
+      top: 0;
+      height: 21.6%;
+      background: rgba(224, 82, 70, 0.22);
+    }
+    .zone-height-draw {
+      bottom: 0;
+      height: 24%;
+      background: rgba(244, 236, 224, 0.24);
+    }
+    .zone-height-base {
+      top: 0;
+      height: 56%;
+      background: rgba(154, 95, 54, 0.24);
+    }
+
+    .lever-fill {
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      bottom: 2px;
+      border-radius: 999px;
+      background: linear-gradient(to top, rgba(234, 179, 8, 0.35), rgba(234, 179, 8, 0.85));
+      pointer-events: none;
+    }
+
+    .lever-fill.height-fill {
+      background: linear-gradient(to top, rgba(244, 236, 224, 0.9), rgba(201, 145, 98, 0.55));
+    }
+
+    .lever-thumb {
+      position: absolute;
+      left: 50%;
+      width: 34px;
+      height: 18px;
+      transform: translate(-50%, 50%);
+      border-radius: 6px;
+      background: var(--latte);
+      border: 2px solid var(--bg-base);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.55);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lever-thumb::after {
+      content: '';
+      width: 12px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--bg-base);
+    }
+
+    .lever-sub {
+      font-size: 8px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* CENTER CUP STAGE */
+    .cup-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      min-height: 0;
+      touch-action: none;
+    }
+
+    .canvas-box {
+      position: relative;
+      width: min(100%, 440px, 60dvh);
+      aspect-ratio: 1 / 1;
+      touch-action: none;
+    }
+
+    canvas#cupCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .stage-badge {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(26, 25, 23, 0.85);
+      border: 1px solid var(--border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--latte-muted);
+      letter-spacing: 0.03em;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 5;
+    }
+
+    .stage-badge.warn {
+      background: rgba(224, 82, 70, 0.9);
+      border-color: var(--danger);
+      color: #FFF;
+    }
+
+    .stage-badge.sweet {
+      border-color: var(--yellow);
+      color: var(--yellow-bright);
+    }
+
+    .demo-banner {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: var(--yellow);
+      color: #1A1917;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      display: none;
+      pointer-events: none;
+      z-index: 6;
+    }
+    .demo-banner.show { display: block; }
+
+    /* BOTTOM TELEMETRY & ACTION DECK */
+    .bottom-deck {
+      border-top: 1px solid var(--border);
+      background: rgba(26, 25, 23, 0.94);
+      backdrop-filter: blur(10px);
+      padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .tele-cell {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 5px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .tele-label {
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .tele-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--latte);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tele-value.accent { color: var(--yellow-bright); }
+    .tele-value.danger { color: var(--danger); }
+
+    .tele-sub {
+      font-size: 8px;
+      font-weight: 600;
+      color: var(--crema-light);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .action-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.6fr;
+      gap: 7px;
+    }
+
+    .btn-deck {
+      height: 36px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-panel);
+      color: var(--latte);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .btn-deck:active { transform: scale(0.96); }
+
+    .btn-deck.primary {
+      background: var(--yellow);
+      border-color: var(--yellow-bright);
+      color: #1A1917;
+      font-weight: 800;
+    }
+
+    .footer-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9px;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* OVERLAYS & MODALS */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(20, 19, 17, 0.72);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 40;
+      opacity: 1;
+      transition: opacity 0.2s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 18px 16px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.65);
+    }
+
+    .modal-kicker {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--yellow);
+    }
+
+    .modal-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--latte);
+      margin: 4px 0 8px;
+      line-height: 1.1;
+    }
+
+    .modal-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin: 0 0 12px;
+    }
+
+    .rules-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .rule-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(26, 25, 23, 0.72);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--latte-muted);
+      line-height: 1.35;
+    }
+
+    .rule-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: rgba(234, 179, 8, 0.18);
+      color: var(--yellow-bright);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .pattern-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .pattern-opt {
+      padding: 10px 8px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: rgba(26, 25, 23, 0.72);
+      color: var(--latte);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .pattern-opt.selected {
+      border-color: var(--yellow);
+      background: rgba(234, 179, 8, 0.14);
+    }
+
+    .pattern-opt-name {
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .pattern-opt-meta {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .gyro-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .cta-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .cta-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .btn-full {
+      width: 100%;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--latte);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-full.primary {
+      background: var(--yellow);
+      border-color: var(--yellow-bright);
+      color: #1A1917;
+      font-weight: 800;
+    }
+
+    .btn-full.subtle {
+      background: rgba(244, 236, 224, 0.08);
+      border-color: var(--border);
+    }
+
+    /* SCORE RESULT LAYOUT */
+    .grade-hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--espresso);
+      border: 1px solid rgba(201, 145, 98, 0.35);
+      margin-bottom: 12px;
+    }
+
+    .grade-badge {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      background: var(--yellow);
+      color: #1A1917;
+      font-family: 'Syne', sans-serif;
+      font-size: 32px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .score-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .sm-card {
+      background: rgba(26, 25, 23, 0.8);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .sm-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--yellow-bright);
+    }
+
+    .sm-lbl {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .feedback-box {
+      background: rgba(26, 25, 23, 0.72);
+      border-left: 3px solid var(--yellow);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding: 9px 11px;
+      font-size: 11px;
+      color: var(--latte-muted);
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
+    .result-preview-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .preview-card {
+      background: rgba(26, 25, 23, 0.8);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px;
+      text-align: center;
+    }
+
+    .preview-card canvas {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .preview-card span {
+      display: block;
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-top: 5px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: var(--espresso);
+      border: 1px solid var(--yellow);
+      color: var(--latte);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60;
+      white-space: nowrap;
+      max-width: calc(100vw - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- HEADER -->
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#2C1A12" stroke="rgba(234,179,8,0.5)" stroke-width="1"/>
+          <path d="M8 12h12.5v6.5a6.25 6.25 0 0 1-12.5 0V12Z" fill="#F4ECE0"/>
+          <path d="M20.5 14h2a2.5 2.5 0 0 1 0 5h-2" stroke="#EAB308" stroke-width="2" stroke-linecap="round"/>
+          <line x1="7" y1="26" x2="23" y2="26" stroke="#EAB308" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <div class="brand-info">
+          <span class="brand-name">PIYEE COFFEE</span>
+          <span class="brand-tag">Sip and Play</span>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <button id="patternBtn" class="pill-btn" type="button">Heart</button>
+        <button id="guideBtn" class="pill-btn active" type="button">Guide</button>
+        <button id="modeBtn" class="pill-btn" type="button">Touch</button>
+        <button id="simGyroBtn" class="pill-btn" type="button">Simulasi</button>
+        <button id="muteBtn" class="pill-btn icon-only" type="button" title="Audio">
+          <svg id="iconAudioOn" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <svg id="iconAudioOff" style="display:none" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="22" y1="9" x2="16" y2="15"></line>
+            <line x1="16" y1="9" x2="22" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- INLINE SENSOR NOTICE -->
+    <div id="sensorNotice" class="inline-notice"></div>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace">
+      <!-- LEFT LEVER: SUDUT TUANG (ANGLE 0 - 60 DEG) -->
+      <aside class="lever-col" aria-label="Sudut Tuang">
+        <span class="lever-title">Sudut</span>
+        <span id="leverAngleVal" class="lever-val">0°</span>
+        <div id="angleTrack" class="lever-track">
+          <div class="lever-zone zone-angle-dump"></div>
+          <div class="lever-zone zone-angle-sweet"></div>
+          <div id="angleFill" class="lever-fill" style="height: 0%"></div>
+          <div id="angleThumb" class="lever-thumb" style="bottom: 0%"></div>
+        </div>
+        <span id="angleZoneLbl" class="lever-sub">Tutup</span>
+      </aside>
+
+      <!-- CENTER CUP CANVAS -->
+      <section class="cup-stage">
+        <div class="canvas-box">
+          <div id="stageBadge" class="stage-badge">Siap Tuang · 65/200 ml</div>
+          <canvas id="cupCanvas"></canvas>
+          <div id="demoBanner" class="demo-banner">Demo Heart Pour</div>
+        </div>
+      </section>
+
+      <!-- RIGHT LEVER: TINGGI TUANG (HEIGHT 1.5 - 14.0 CM) -->
+      <aside class="lever-col" aria-label="Tinggi Tuangan">
+        <span class="lever-title">Tinggi</span>
+        <span id="leverHeightVal" class="lever-val">3.0 cm</span>
+        <div id="heightTrack" class="lever-track">
+          <div class="lever-zone zone-height-base"></div>
+          <div class="lever-zone zone-height-draw"></div>
+          <div id="heightFill" class="lever-fill height-fill" style="height: 12%"></div>
+          <div id="heightThumb" class="lever-thumb" style="bottom: 12%"></div>
+        </div>
+        <span id="heightZoneLbl" class="lever-sub">Gambar</span>
+      </aside>
+    </main>
+
+    <!-- BOTTOM TELEMETRY & ACTIONS -->
+    <footer class="bottom-deck">
+      <div class="telemetry-strip">
+        <div class="tele-cell">
+          <span class="tele-label">Sudut</span>
+          <span id="teleAngle" class="tele-value">0°</span>
+          <span id="teleAngleSub" class="tele-sub">Tutup</span>
+        </div>
+        <div class="tele-cell">
+          <span class="tele-label">Tinggi</span>
+          <span id="teleHeight" class="tele-value">3.0 cm</span>
+          <span id="teleHeightSub" class="tele-sub">Gambar</span>
+        </div>
+        <div class="tele-cell">
+          <span class="tele-label">Gerak</span>
+          <span id="teleSpeed" class="tele-value">0.0 cm/s</span>
+          <span id="teleSpeedSub" class="tele-sub">Diam</span>
+        </div>
+        <div class="tele-cell">
+          <span class="tele-label">Isi Cangkir</span>
+          <span id="teleFill" class="tele-value accent">32%</span>
+          <span id="telePitcher" class="tele-sub">Pitcher 220 ml</span>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button id="calibBtn" class="btn-deck" type="button">Kalibrasi</button>
+        <button id="resetBtn" class="btn-deck" type="button">Reset</button>
+        <button id="finishBtn" class="btn-deck primary" type="button">Selesai &amp; Nilai</button>
+      </div>
+
+      <div class="footer-line">
+        <span>@piyee.coffee · Tidar, Malang</span>
+        <span id="bestLine">Keys: Q/E Sudut · W/S Tinggi · Space Demo</span>
+      </div>
+    </footer>
+
+    <!-- START / ONBOARDING OVERLAY -->
+    <div id="startOverlay" class="overlay">
+      <div class="modal">
+        <div class="modal-kicker">Barista Physics Simulator</div>
+        <h1 class="modal-title">PIYEE COFFEE</h1>
+        <p class="modal-sub">Atur sudut tuang, tinggi pitcher, dan kecepatan gerak untuk membentuk mikrobusa di atas crema espresso.</p>
+
+        <div class="rules-grid">
+          <div class="rule-item">
+            <span class="rule-num">01</span>
+            <span><b>Tinggi 8–12 cm = Base:</b> Aliran menembus crema untuk meratakan dasar cokelat karamel.</span>
+          </div>
+          <div class="rule-item">
+            <span class="rule-num">02</span>
+            <span><b>Rendah 1.5–4.5 cm = Gambar:</b> Busa putih mengapung tajam dan mendorong crema secara radial.</span>
+          </div>
+          <div class="rule-item">
+            <span class="rule-num">03</span>
+            <span><b>Geser Cepat &gt;12 cm/s = Cut-Through:</b> Tarik cepat melintasi tengah untuk membelah pola.</span>
+          </div>
+        </div>
+
+        <div class="pattern-grid" id="patternGrid">
+          <button class="pattern-opt selected" type="button" data-pattern="heart">
+            <span class="pattern-opt-name">Kopi Piye Heart</span>
+            <span class="pattern-opt-meta">Base · Push · Cut-through</span>
+          </button>
+          <button class="pattern-opt" type="button" data-pattern="tulip">
+            <span class="pattern-opt-name">3-Stack Tulip</span>
+            <span class="pattern-opt-meta">3 Lapis · Cut-through tipis</span>
+          </button>
+          <button class="pattern-opt" type="button" data-pattern="rosetta">
+            <span class="pattern-opt-name">Malang Rosetta</span>
+            <span class="pattern-opt-meta">Swing 4–12 cm/s · Stem</span>
+          </button>
+          <button class="pattern-opt" type="button" data-pattern="free">
+            <span class="pattern-opt-name">Free Pour</span>
+            <span class="pattern-opt-meta">Eksperimen bebas</span>
+          </button>
+        </div>
+
+        <div class="gyro-options">
+          <button id="gyroSubHybrid" class="pill-btn active" type="button">Hybrid Gyro</button>
+          <button id="gyroSubFull" class="pill-btn" type="button">Full Gyro</button>
+          <button id="invertPitchBtn" class="pill-btn" type="button">Invert Pitch</button>
+          <button id="autoLiftBtn" class="pill-btn active" type="button">Gyro Height</button>
+        </div>
+
+        <div class="cta-stack">
+          <button id="startGyroBtn" class="btn-full primary" type="button">Mulai Mode Gyro</button>
+          <div class="cta-row">
+            <button id="startTouchBtn" class="btn-full" type="button">Mulai Mode Sentuh</button>
+            <button id="startDemoBtn" class="btn-full subtle" type="button">Coba Demo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULT / SCORING MODAL -->
+    <div id="resultOverlay" class="overlay hidden">
+      <div class="modal">
+        <div class="modal-kicker" id="resPatternKicker">Kopi Piye Heart</div>
+        <h2 class="modal-title" style="margin-bottom:10px">Evaluasi Tuangan</h2>
+
+        <div class="grade-hero">
+          <div id="resGradeBadge" class="grade-badge">A</div>
+          <div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;color:var(--latte)" id="resTotalScore">86 / 100</div>
+            <div style="font-size:11px;color:var(--latte-muted)" id="resGradeLabel">Standar Barista Piyee</div>
+          </div>
+        </div>
+
+        <div class="result-preview-row">
+          <div class="preview-card">
+            <canvas id="resUserCanvas" width="180" height="180"></canvas>
+            <span>Hasil Tuangan</span>
+          </div>
+          <div class="preview-card" id="resTargetCard">
+            <canvas id="resTargetCanvas" width="180" height="180"></canvas>
+            <span>Target Siluet</span>
+          </div>
+        </div>
+
+        <div class="score-metrics">
+          <div class="sm-card">
+            <div id="resAcc" class="sm-val">0%</div>
+            <div class="sm-lbl">Akurasi Pola</div>
+          </div>
+          <div class="sm-card">
+            <div id="resContrast" class="sm-val">0%</div>
+            <div class="sm-lbl">Base &amp; Kontras</div>
+          </div>
+          <div class="sm-card">
+            <div id="resSymmetry" class="sm-val">0%</div>
+            <div class="sm-lbl">Simetri &amp; Rapi</div>
+          </div>
+        </div>
+
+        <div id="resFeedback" class="feedback-box"></div>
+
+        <div class="cta-stack">
+          <button id="exportPngBtn" class="btn-full primary" type="button">Unduh Kartu PNG (1080x1080)</button>
+          <div class="cta-row">
+            <button id="retryBtn" class="btn-full" type="button">Ulang Tuang</button>
+            <button id="changePatternModalBtn" class="btn-full subtle" type="button">Pilih Pola</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. CONSTANTS & STORAGE (Safe for Google Sites iframe)
+      // ============================================================
+      const GRID = 224;
+      const GRID_LEN = GRID * GRID;
+      const CUP_START_ML = 65;   // 32.5% espresso shot
+      const CUP_MAX_ML = 200;
+      const PITCHER_MAX_ML = 220;
+      const STORAGE_KEY = 'piyee_sim_best_v2';
+
+      const PATTERNS = {
+        heart:   { id: 'heart',   short: 'Heart',   name: 'Kopi Piye Heart' },
+        tulip:   { id: 'tulip',   short: 'Tulip',   name: '3-Stack Tulip' },
+        rosetta: { id: 'rosetta', short: 'Rosetta', name: 'Malang Rosetta' },
+        free:    { id: 'free',    short: 'Free',    name: 'Free Pour' }
+      };
+
+      function safeReadBest() {
+        try {
+          return JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}');
+        } catch {
+          return {};
+        }
+      }
+      function safeSaveBest(id, score) {
+        try {
+          const d = safeReadBest();
+          if (!d[id] || score > d[id]) {
+            d[id] = score;
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+          }
+          return d;
+        } catch {
+          return {};
+        }
+      }
+
+      // ============================================================
+      // 2. ADAPTIVE LOW-PASS FILTER (One-Euro Inspired Smoothing)
+      // ============================================================
+      class AdaptiveFilter {
+        constructor(minAlpha = 0.14, maxAlpha = 0.58, slope = 0.04) {
+          this.minAlpha = minAlpha;
+          this.maxAlpha = maxAlpha;
+          this.slope = slope;
+          this.value = null;
+        }
+        reset(v = null) { this.value = v; }
+        step(raw) {
+          if (this.value === null) {
+            this.value = raw;
+            return raw;
+          }
+          const delta = Math.abs(raw - this.value);
+          const alpha = Math.min(this.maxAlpha, this.minAlpha + delta * this.slope);
+          this.value += (raw - this.value) * alpha;
+          return this.value;
+        }
+      }
+
+      // ============================================================
+      // 3. PHYSICS FLUID BUFFERS
+      // ============================================================
+      const milk = new Float32Array(GRID_LEN);       // 0 = crema, 1 = crisp ivory foam
+      const milkPrev = new Float32Array(GRID_LEN);
+      const baseTone = new Float32Array(GRID_LEN);   // 0 = raw espresso, 1 = integrated caramel base
+      const disturb = new Float32Array(GRID_LEN);    // wave ripple height / turbulence
+      const cremaMarble = new Float32Array(GRID_LEN);// procedural tiger striping
+      const targetMask = new Float32Array(GRID_LEN);
+
+      const fluidCanvas = document.createElement('canvas');
+      fluidCanvas.width = GRID;
+      fluidCanvas.height = GRID;
+      const fluidCtx = fluidCanvas.getContext('2d');
+      const fluidImg = fluidCtx.createImageData(GRID, GRID);
+
+      function seedCremaCanvas() {
+        for (let y = 0; y < GRID; y++) {
+          const ny = (y / (GRID - 1) - 0.5) * 2;
+          for (let x = 0; x < GRID; x++) {
+            const nx = (x / (GRID - 1) - 0.5) * 2;
+            const r = Math.hypot(nx, ny);
+            const theta = Math.atan2(ny, nx);
+            const swirl = Math.sin(r * 9.5 + theta * 2.0 + Math.sin(nx * 4.2) * 1.1) * 0.45 +
+                          Math.cos(nx * 7.8 - ny * 6.4) * 0.30 +
+                          Math.sin((nx + ny) * 14.0) * 0.15 +
+                          (Math.random() - 0.5) * 0.10;
+            cremaMarble[y * GRID + x] = Math.max(-1, Math.min(1, swirl));
+          }
+        }
+      }
+      seedCremaCanvas();
+
+      function buildTargetMask(patternId) {
+        targetMask.fill(0);
+        if (patternId === 'free') return;
+
+        for (let y = 0; y < GRID; y++) {
+          const v = (y / (GRID - 1) - 0.5) * 2;
+          for (let x = 0; x < GRID; x++) {
+            const u = (x / (GRID - 1) - 0.5) * 2;
+            let hit = 0;
+            if (patternId === 'heart') {
+              const hx = u * 1.68;
+              const hy = -(v - 0.08) * 1.68;
+              const eq = Math.pow(hx * hx + hy * hy - 0.54, 3) - hx * hx * Math.pow(hy, 3) * 1.82;
+              if (eq <= 0) hit = 1;
+            } else if (patternId === 'tulip') {
+              const b1 = Math.hypot(u / 0.58, (v - 0.22) / 0.29) <= 1 && v >= 0.04;
+              const b2 = Math.hypot(u / 0.44, (v + 0.04) / 0.25) <= 1 && v >= -0.20;
+              const b3 = Math.hypot(u / 0.24, (v + 0.34) / 0.21) <= 1;
+              if (b1 || b2 || b3) hit = 1;
+              if (Math.abs(u) < 0.028 && v > -0.25 && v < 0.50) hit = 0.15;
+            } else if (patternId === 'rosetta') {
+              if (Math.abs(u) < 0.04 && v > -0.52 && v < 0.55) hit = 1;
+              for (let i = 0; i < 6; i++) {
+                const cy = 0.36 - i * 0.145;
+                const spread = 0.48 - i * 0.048;
+                const tilt = (v - cy) * 0.62;
+                const l = Math.hypot((u + spread * 0.55) / (spread * 0.62), (v - cy + tilt * 0.32) / 0.085) <= 1;
+                const r = Math.hypot((u - spread * 0.55) / (spread * 0.62), (v - cy - tilt * 0.32) / 0.085) <= 1;
+                if (l || r) hit = 1;
+              }
+              if (Math.hypot(u / 0.17, (v + 0.46) / 0.14) <= 1) hit = 1;
+            }
+            targetMask[y * GRID + x] = hit;
+          }
+        }
+      }
+
+      // ============================================================
+      // 4. SIMULATOR STATE
+      // ============================================================
+      let currentPattern = 'heart';
+      let isPlaying = false;
+      let isFinished = false;
+      let isDemo = false;
+      let demoStartTime = 0;
+      let showGuide = true;
+      let muted = false;
+
+      // Modes: 'touch' | 'gyro' | 'sim'
+      let controlMode = 'touch';
+      let gyroSubMode = 'hybrid'; // 'hybrid' | 'full'
+      let invertPitch = false;
+      let gyroAutoLift = true;
+
+      // Core barista parameters
+      let cupMl = CUP_START_ML;
+      let pitcherMl = PITCHER_MAX_ML;
+      let pourAngle = 0;          // 0..60 deg
+      let manualAngle = 0;        // controlled by left lever or keys
+      let pourHeight = 3.0;       // 1.5..14.0 cm
+      let targetHeight = 3.0;
+
+      // Pointer & Spout kinematics
+      let pointerActive = false;
+      let targetSpoutX = 0.5;     // 0..1 of canvas
+      let targetSpoutY = 0.5;
+      let spoutX = 0.5;
+      let spoutY = 0.5;
+      let lastSpoutX = 0.5;
+      let lastSpoutY = 0.5;
+      let spoutYaw = -0.45;
+      let velX = 0;               // normalized units/s
+      let velY = 0;
+      let speedCms = 0;           // smoothed cm/s
+
+      // Telemetry history for grading
+      const stats = {
+        baseMl: 0,
+        drawMl: 0,
+        maxCutSpeed: 0,
+        dumpTime: 0,
+        angleSum: 0,
+        angleSamples: 0,
+        drawHeightSum: 0,
+        drawHeightSamples: 0,
+        spillCount: 0
+      };
+
+      // Spill droplets on saucer & splash particles
+      let spills = [];
+      let droplets = [];
+      let lastSpillAt = 0;
+
+      // Sensor readings
+      let sensorAvailable = false;
+      let baseBeta = null;
+      let baseGamma = null;
+      let rawBeta = 0;
+      let rawGamma = 0;
+      let accelLiftVel = 0;
+      const betaFilter = new AdaptiveFilter(0.16, 0.55, 0.035);
+      const gammaFilter = new AdaptiveFilter(0.14, 0.52, 0.03);
+      const speedFilter = new AdaptiveFilter(0.18, 0.6, 0.02);
+
+      // Keyboard state
+      const keys = {};
+
+      // ============================================================
+      // 5. DOM REFERENCES
+      // ============================================================
+      const el = {
+        patternBtn: document.getElementById('patternBtn'),
+        guideBtn: document.getElementById('guideBtn'),
+        modeBtn: document.getElementById('modeBtn'),
+        simGyroBtn: document.getElementById('simGyroBtn'),
+        muteBtn: document.getElementById('muteBtn'),
+        iconAudioOn: document.getElementById('iconAudioOn'),
+        iconAudioOff: document.getElementById('iconAudioOff'),
+        sensorNotice: document.getElementById('sensorNotice'),
+        cupCanvas: document.getElementById('cupCanvas'),
+        stageBadge: document.getElementById('stageBadge'),
+        demoBanner: document.getElementById('demoBanner'),
+
+        angleTrack: document.getElementById('angleTrack'),
+        angleFill: document.getElementById('angleFill'),
+        angleThumb: document.getElementById('angleThumb'),
+        leverAngleVal: document.getElementById('leverAngleVal'),
+        angleZoneLbl: document.getElementById('angleZoneLbl'),
+
+        heightTrack: document.getElementById('heightTrack'),
+        heightFill: document.getElementById('heightFill'),
+        heightThumb: document.getElementById('heightThumb'),
+        leverHeightVal: document.getElementById('leverHeightVal'),
+        heightZoneLbl: document.getElementById('heightZoneLbl'),
+
+        teleAngle: document.getElementById('teleAngle'),
+        teleAngleSub: document.getElementById('teleAngleSub'),
+        teleHeight: document.getElementById('teleHeight'),
+        teleHeightSub: document.getElementById('teleHeightSub'),
+        teleSpeed: document.getElementById('teleSpeed'),
+        teleSpeedSub: document.getElementById('teleSpeedSub'),
+        teleFill: document.getElementById('teleFill'),
+        telePitcher: document.getElementById('telePitcher'),
+
+        calibBtn: document.getElementById('calibBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        finishBtn: document.getElementById('finishBtn'),
+
+        startOverlay: document.getElementById('startOverlay'),
+        patternGrid: document.getElementById('patternGrid'),
+        gyroSubHybrid: document.getElementById('gyroSubHybrid'),
+        gyroSubFull: document.getElementById('gyroSubFull'),
+        invertPitchBtn: document.getElementById('invertPitchBtn'),
+        autoLiftBtn: document.getElementById('autoLiftBtn'),
+        startGyroBtn: document.getElementById('startGyroBtn'),
+        startTouchBtn: document.getElementById('startTouchBtn'),
+        startDemoBtn: document.getElementById('startDemoBtn'),
+
+        resultOverlay: document.getElementById('resultOverlay'),
+        resPatternKicker: document.getElementById('resPatternKicker'),
+        resGradeBadge: document.getElementById('resGradeBadge'),
+        resTotalScore: document.getElementById('resTotalScore'),
+        resGradeLabel: document.getElementById('resGradeLabel'),
+        resUserCanvas: document.getElementById('resUserCanvas'),
+        resTargetCanvas: document.getElementById('resTargetCanvas'),
+        resTargetCard: document.getElementById('resTargetCard'),
+        resAcc: document.getElementById('resAcc'),
+        resContrast: document.getElementById('resContrast'),
+        resSymmetry: document.getElementById('resSymmetry'),
+        resFeedback: document.getElementById('resFeedback'),
+        exportPngBtn: document.getElementById('exportPngBtn'),
+        retryBtn: document.getElementById('retryBtn'),
+        changePatternModalBtn: document.getElementById('changePatternModalBtn'),
+        toast: document.getElementById('toast')
+      };
+
+      const ctx = el.cupCanvas.getContext('2d');
+      let toastTimer = null;
+      function showToast(msg, ms = 2400) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.toast.classList.remove('show'), ms);
+      }
+
+      // ============================================================
+      // 6. WEB AUDIO SYNTHESIS (Angle + Height modulated)
+      // ============================================================
+      let audioCtx = null;
+      let pourGain = null;
+      let pourFilter = null;
+
+      function initAudio() {
+        if (audioCtx) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+          const len = audioCtx.sampleRate * 2;
+          const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          const ch = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+
+          pourFilter = audioCtx.createBiquadFilter();
+          pourFilter.type = 'bandpass';
+          pourFilter.frequency.value = 600;
+          pourFilter.Q.value = 1.1;
+
+          pourGain = audioCtx.createGain();
+          pourGain.gain.value = 0;
+
+          src.connect(pourFilter);
+          pourFilter.connect(pourGain);
+          pourGain.connect(audioCtx.destination);
+          src.start();
+        } catch {
+          audioCtx = null;
+        }
+      }
+
+      function updateAudio(flow, heightCm, angleDeg) {
+        if (!audioCtx || !pourGain || !pourFilter) return;
+        try {
+          if (audioCtx.state === 'suspended' && !muted && flow > 0.02) {
+            audioCtx.resume();
+          }
+          const t = audioCtx.currentTime;
+          const gainTarget = (!muted && flow > 0.02) ? Math.min(0.11, flow * (angleDeg > 47 ? 0.11 : 0.075)) : 0;
+          const heightNorm = Math.max(0, Math.min(1, (heightCm - 1.5) / 12.5));
+          const freqTarget = 380 + heightNorm * 820 + flow * 240;
+          pourGain.gain.setTargetAtTime(gainTarget, t, 0.05);
+          pourFilter.frequency.setTargetAtTime(freqTarget, t, 0.06);
+        } catch {}
+      }
+
+      function playCeramicTap(freq = 620) {
+        if (!audioCtx || muted) return;
+        try {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.65, audioCtx.currentTime + 0.09);
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.14);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.15);
+        } catch {}
+      }
+
+      // ============================================================
+      // 7. HYDROSTATIC FLOW CURVE (Angle 0..60 deg)
+      // ============================================================
+      function computeFlowFromAngle(deg) {
+        if (deg < 9) return 0;
+        if (deg < 19) return 0.10 + ((deg - 9) / 10) * 0.18;   // thin steady
+        if (deg < 36) return 0.28 + ((deg - 19) / 17) * 0.37;  // sweet spot ribbon
+        if (deg < 47) return 0.65 + ((deg - 36) / 11) * 0.35;  // heavy push flood
+        return Math.min(1.32, 1.0 + ((deg - 47) / 13) * 0.32); // rough dump
+      }
+
+      function getAngleZone(deg) {
+        if (deg < 9) return { label: 'Tutup', warn: false, sweet: false };
+        if (deg < 19) return { label: 'Tipis', warn: false, sweet: false };
+        if (deg <= 36) return { label: 'Sweet Spot', warn: false, sweet: true };
+        if (deg <= 47) return { label: 'Deras', warn: false, sweet: false };
+        return { label: 'Rough Dump', warn: true, sweet: false };
+      }
+
+      function getHeightZone(cm) {
+        if (cm < 4.5) return { label: 'Gambar', cls: 'draw' };
+        if (cm < 7.0) return { label: 'Transisi', cls: 'mid' };
+        return { label: 'Base', cls: 'base' };
+      }
+
+      function getSpeedZone(cms) {
+        if (cms < 4) return 'Diam/Pelan';
+        if (cms <= 12) return 'Swing';
+        return 'Cut-Through';
+      }
+
+      // ============================================================
+      // 8. HIGH-RES ADVECTION & DISPLACEMENT STEP
+      // ============================================================
+      function stepFluidPhysics(nx, ny, dt) {
+        const flow = computeFlowFromAngle(pourAngle);
+        if (flow <= 0.001 || pitcherMl <= 0) return;
+
+        // Pour volume budget (~32 ml/s at max sweet spot)
+        const mlDelta = flow * 24.5 * dt;
+        pitcherMl = Math.max(0, pitcherMl - mlDelta);
+        cupMl += mlDelta;
+
+        const isBase = pourHeight >= 7.0;
+        const isDraw = pourHeight <= 4.5;
+        const isDump = pourAngle > 47;
+        const isCut = speedCms > 12;
+
+        if (isBase) stats.baseMl += mlDelta;
+        if (isDraw) {
+          stats.drawMl += mlDelta;
+          stats.drawHeightSum += pourHeight;
+          stats.drawHeightSamples++;
+        }
+        if (isCut && isDraw) stats.maxCutSpeed = Math.max(stats.maxCutSpeed, speedCms);
+        if (isDump) stats.dumpTime += dt;
+        stats.angleSum += pourAngle;
+        stats.angleSamples++;
+
+        const lx = (nx * 0.5 + 0.5) * (GRID - 1);
+        const ly = (ny * 0.5 + 0.5) * (GRID - 1);
+
+        // Physics radii & strengths
+        const surfaceFactor = isDraw ? 1.0 : (isBase ? 0.08 : Math.max(0.15, 1 - (pourHeight - 4.5) / 2.5));
+        const pushRadius = isDraw ? (12 + flow * 12) : (10 + flow * 8);
+        const pushStrength = (isDraw ? 1.0 : 0.16) * flow * (pushRadius * pushRadius) * 0.085;
+        const deposit = (isDraw ? 0.27 : (isBase ? 0.025 : 0.13)) * Math.min(1.15, flow);
+        const dragScale = isCut ? 30 : (isDraw ? 18 : 7);
+
+        const maxR = pushRadius * (isCut ? 2.8 : 2.5);
+        const maxR2 = maxR * maxR;
+        const minX = Math.max(0, Math.floor(lx - maxR));
+        const maxX = Math.min(GRID - 1, Math.ceil(lx + maxR));
+        const minY = Math.max(0, Math.floor(ly - maxR));
+        const maxY = Math.min(GRID - 1, Math.ceil(ly + maxR));
+
+        milkPrev.set(milk);
+
+        for (let y = minY; y <= maxY; y++) {
+          const dy = y - ly;
+          const dy2 = dy * dy;
+          for (let x = minX; x <= maxX; x++) {
+            const dx = x - lx;
+            const d2 = dx * dx + dy2;
+            if (d2 > maxR2) continue;
+
+            const idx = y * GRID + x;
+            const d = Math.sqrt(d2);
+
+            // Height >= 7cm plunges beneath crema & integrates caramel baseTone
+            if (isBase) {
+              const mixFalloff = Math.max(0, 1 - d / (maxR * 0.95));
+              baseTone[idx] = Math.min(1, baseTone[idx] + mixFalloff * flow * 0.065);
+              disturb[idx] = Math.min(1, disturb[idx] + mixFalloff * flow * 0.12 * (pourHeight > 10.5 ? 1.5 : 1.0));
+              // Slight darkening of stray white specks when plunging hard
+              if (d < pushRadius * 0.85) {
+                milk[idx] = Math.max(0, milk[idx] - 0.015 * flow);
+              }
+            }
+
+            // Area-preserving inverse radial displacement warp: r_src = sqrt(max(0, r^2 - k))
+            let sx = x;
+            let sy = y;
+            if (d > 0.05 && surfaceFactor > 0.1) {
+              const r2 = d2;
+              const pull = pushStrength * Math.max(0, 1 - d / maxR);
+              const rSrc = Math.sqrt(Math.max(0, r2 - pull));
+              const scale = rSrc / d;
+              sx = lx + dx * scale - velX * dragScale * Math.max(0, 1 - d / maxR);
+              sy = ly + dy * scale - velY * dragScale * Math.max(0, 1 - d / maxR);
+            } else if (isCut) {
+              // Fast cut-through shear drag wake even at mid-height
+              const fall = Math.max(0, 1 - d / maxR);
+              sx = x - velX * dragScale * fall;
+              sy = y - velY * dragScale * fall;
+            }
+
+            const ix = Math.max(0, Math.min(GRID - 2, Math.floor(sx)));
+            const iy = Math.max(0, Math.min(GRID - 2, Math.floor(sy)));
+            const fx = Math.max(0, Math.min(1, sx - ix));
+            const fy = Math.max(0, Math.min(1, sy - iy));
+            const i00 = iy * GRID + ix;
+            const v0 = milkPrev[i00] + (milkPrev[i00 + 1] - milkPrev[i00]) * fx;
+            const v1 = milkPrev[i00 + GRID] + (milkPrev[i00 + GRID + 1] - milkPrev[i00 + GRID]) * fx;
+            let mVal = v0 + (v1 - v0) * fy;
+
+            // Fresh silky microfoam deposit
+            if (d < pushRadius) {
+              const core = 1 - (d / pushRadius);
+              mVal += deposit * core * core * (isDump ? 0.62 : 1.0);
+            }
+
+            // Rough dump washout / turbulence
+            if (isDump && d < maxR * 0.9) {
+              disturb[idx] = Math.min(1, disturb[idx] + 0.25 * (1 - d / maxR));
+              mVal = mVal * 0.92 + 0.03;
+            }
+
+            milk[idx] = mVal > 1 ? 1 : (mVal < 0 ? 0 : mVal);
+          }
+        }
+
+        // Tiny splash droplets on rough dump or high plunge
+        if ((isDump || (pourHeight > 11 && flow > 0.45)) && Math.random() < 0.35 && droplets.length < 36) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 0.04 + Math.random() * 0.09;
+          droplets.push({
+            x: spoutX, y: spoutY,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1.0,
+            r: 1.6 + Math.random() * 2.2
+          });
+        }
+      }
+
+      function relaxRipples() {
+        for (let i = 0; i < GRID_LEN; i++) {
+          if (disturb[i] > 0.001) disturb[i] *= 0.94;
+        }
+      }
+
+      function renderFluidBuffer() {
+        const data = fluidImg.data;
+        const half = GRID * 0.5;
+        for (let y = 0; y < GRID; y++) {
+          const dy = (y - half) / half;
+          for (let x = 0; x < GRID; x++) {
+            const dx = (x - half) / half;
+            const r = Math.hypot(dx, dy);
+            const idx = y * GRID + x;
+            const p = idx * 4;
+            if (r > 1.02) {
+              data[p + 3] = 0;
+              continue;
+            }
+
+            const marble = cremaMarble[idx];
+            const base = baseTone[idx];
+            const rip = disturb[idx];
+
+            // Espresso crema softens smoothly into caramel canvas as baseTone rises
+            const rim = Math.pow(Math.max(0, r), 2.1) * 34;
+            const rawR = 128 + marble * 26 - rim;
+            const rawG = 72 + marble * 16 - rim * 0.65;
+            const rawB = 38 + marble * 10 - rim * 0.45;
+
+            const baseR = 166 + marble * 6 - rim * 0.45;
+            const baseG = 112 + marble * 5 - rim * 0.35;
+            const baseB = 68 + marble * 4 - rim * 0.25;
+
+            const cR = rawR + (baseR - rawR) * base;
+            const cG = rawG + (baseG - rawG) * base;
+            const cB = rawB + (baseB - rawB) * base;
+
+            // Glossy ivory microfoam (#F4ECE0)
+            const m = Math.pow(milk[idx], 0.88);
+            const sheen = rip * 16;
+            data[p]     = Math.max(0, Math.min(255, cR + (244 - cR) * m + sheen));
+            data[p + 1] = Math.max(0, Math.min(255, cG + (236 - cG) * m + sheen * 0.9));
+            data[p + 2] = Math.max(0, Math.min(255, cB + (224 - cB) * m + sheen * 0.8));
+            data[p + 3] = 255;
+          }
+        }
+        fluidCtx.putImageData(fluidImg, 0, 0);
+      }
+
+      // ============================================================
+      // 9. CANVAS RENDERER (CUP, 2.5D PITCHER, PARABOLIC STREAM)
+      // ============================================================
+      let canvasSize = 360;
+      function resizeCanvas() {
+        const box = el.cupCanvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvasSize = Math.max(220, Math.floor(box.width));
+        el.cupCanvas.width = Math.floor(canvasSize * dpr);
+        el.cupCanvas.height = Math.floor(canvasSize * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      function getCupGeom() {
+        const fillRatio = Math.max(0, Math.min(1, (cupMl - CUP_START_ML) / (CUP_MAX_ML - CUP_START_ML)));
+        const cx = canvasSize * 0.5;
+        const cy = canvasSize * 0.52;
+        const saucerR = canvasSize * 0.44;
+        const outerR = canvasSize * 0.365;
+        // Crema level visually widens subtly as cup fills from 32% to 100%
+        const innerR = canvasSize * (0.295 + fillRatio * 0.025);
+        return { cx, cy, saucerR, outerR, innerR, fillRatio };
+      }
+
+      function drawGuide(cx, cy, r) {
+        if (!showGuide || currentPattern === 'free') return;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.strokeStyle = 'rgba(234, 179, 8, 0.72)';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([5, 5]);
+        if (currentPattern === 'heart') {
+          ctx.beginPath();
+          ctx.moveTo(0, r * 0.50);
+          ctx.bezierCurveTo(-r * 0.70, r * 0.08, -r * 0.64, -r * 0.44, -r * 0.24, -r * 0.46);
+          ctx.bezierCurveTo(-r * 0.08, -r * 0.47, 0, -r * 0.30, 0, -r * 0.22);
+          ctx.bezierCurveTo(0, -r * 0.30, r * 0.08, -r * 0.47, r * 0.24, -r * 0.46);
+          ctx.bezierCurveTo(r * 0.64, -r * 0.44, r * 0.70, r * 0.08, 0, r * 0.50);
+          ctx.stroke();
+        } else if (currentPattern === 'tulip') {
+          ctx.beginPath(); ctx.ellipse(0, r * 0.20, r * 0.50, r * 0.24, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(0, -r * 0.05, r * 0.38, r * 0.20, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(0, -r * 0.34, r * 0.22, r * 0.17, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, -r * 0.42); ctx.lineTo(0, r * 0.50); ctx.stroke();
+        } else if (currentPattern === 'rosetta') {
+          ctx.beginPath(); ctx.moveTo(0, r * 0.50); ctx.lineTo(0, -r * 0.46); ctx.stroke();
+          for (let i = 0; i < 5; i++) {
+            const y = r * (0.34 - i * 0.16);
+            const w = r * (0.44 - i * 0.05);
+            ctx.beginPath(); ctx.ellipse(-w * 0.55, y, w * 0.52, r * 0.06, 0.26, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(w * 0.55, y, w * 0.52, r * 0.06, -0.26, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawPitcher25D(px, py) {
+        const flow = computeFlowFromAngle(pourAngle);
+        const hNorm = Math.max(0, Math.min(1, (pourHeight - 1.5) / 12.5));
+        const scale = 1.0 + hNorm * 0.20;
+        const liftX = 16 + hNorm * 22;
+        const liftY = 10 + hNorm * 38;
+        const tipX = px + liftX * 0.55;
+        const tipY = py - liftY * 0.55;
+        const tilt = (pourAngle / 60) * 0.52;
+
+        // Parabolic curved liquid stream connecting spout tip to landing point
+        if (flow > 0.01) {
+          ctx.save();
+          const ctrlX = (tipX + px) * 0.5 + (flow * 6);
+          const ctrlY = (tipY + py) * 0.5 - (hNorm * 10);
+          const streamWidth = Math.max(1.8, (pourHeight < 4.5 ? 4.4 : 2.2) + flow * (pourHeight < 4.5 ? 5.6 : 2.6));
+          ctx.beginPath();
+          ctx.moveTo(tipX, tipY);
+          ctx.quadraticCurveTo(ctrlX, ctrlY, px, py);
+          ctx.strokeStyle = `rgba(244, 236, 224, ${(pourHeight > 7 ? 0.68 : 0.94).toFixed(2)})`;
+          ctx.lineWidth = streamWidth;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          // Landing foam bloom halo
+          ctx.beginPath();
+          ctx.arc(px, py, (pourHeight < 4.5 ? 5 : 3) + flow * 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(244, 236, 224, 0.55)';
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Dynamic drop shadow offsets further right/down as height increases
+        ctx.save();
+        ctx.translate(tipX + 8 + hNorm * 24, tipY + 12 + hNorm * 34);
+        ctx.rotate(spoutYaw - tilt * 0.25);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = `rgba(12, 10, 8, ${(0.34 - hNorm * 0.14).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(24, 2, 34, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Brushed stainless steel milk pitcher
+        ctx.save();
+        ctx.translate(tipX, tipY);
+        ctx.rotate(spoutYaw - tilt * 0.25);
+        ctx.scale(scale, scale);
+
+        const bodyGrad = ctx.createLinearGradient(0, -17, 0, 17);
+        bodyGrad.addColorStop(0, '#F5F6F8');
+        bodyGrad.addColorStop(0.32, '#C8CDD2');
+        bodyGrad.addColorStop(0.68, '#7A8087');
+        bodyGrad.addColorStop(1, '#43474D');
+
+        // Handle
+        ctx.strokeStyle = '#9EA4AC';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(54, 0, 11, -Math.PI * 0.5, Math.PI * 0.5);
+        ctx.stroke();
+
+        // Pitcher spout & cylinder
+        ctx.fillStyle = bodyGrad;
+        ctx.strokeStyle = '#24221F';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(0, 0); // spout lip
+        ctx.lineTo(18, -14);
+        ctx.lineTo(54, -15);
+        ctx.lineTo(54, 15);
+        ctx.lineTo(18, 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Visible white milk level peeking forward as angle rises
+        if (pourAngle > 6 && pitcherMl > 0) {
+          const milkAdvance = Math.min(1, pourAngle / 50);
+          ctx.fillStyle = 'rgba(244, 236, 224, 0.9)';
+          ctx.beginPath();
+          ctx.ellipse(38 - milkAdvance * 22, 0, 14 + milkAdvance * 8, 9.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function renderScene() {
+        const { cx, cy, saucerR, outerR, innerR } = getCupGeom();
+        ctx.clearRect(0, 0, canvasSize, canvasSize);
+
+        // Saucer drop shadow
+        ctx.beginPath();
+        ctx.arc(cx, cy + 7, saucerR * 1.01, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.fill();
+
+        // Saucer ceramic (deep espresso matte)
+        const sg = ctx.createRadialGradient(cx - saucerR * 0.25, cy - saucerR * 0.25, saucerR * 0.2, cx, cy, saucerR);
+        sg.addColorStop(0, '#3C271E');
+        sg.addColorStop(0.75, '#2C1A12');
+        sg.addColorStop(1, '#1A110C');
+        ctx.beginPath();
+        ctx.arc(cx, cy, saucerR, 0, Math.PI * 2);
+        ctx.fillStyle = sg;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, saucerR * 0.94, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(234, 179, 8, 0.25)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Spills on saucer
+        if (spills.length > 0) {
+          ctx.fillStyle = '#F4ECE0';
+          for (const s of spills) {
+            ctx.beginPath();
+            ctx.arc(cx + s.dx * outerR, cy + s.dy * outerR, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Handle
+        ctx.save();
+        ctx.fillStyle = '#EFE6D8';
+        ctx.strokeStyle = 'rgba(26,25,23,0.4)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(cx + outerR - 8, cy - 12, 28, 24, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#2C1A12';
+        ctx.beginPath();
+        ctx.roundRect(cx + outerR + 1, cy - 5, 11, 10, 5);
+        ctx.fill();
+        ctx.restore();
+
+        // Cup outer rim
+        const rg = ctx.createLinearGradient(cx - outerR, cy - outerR, cx + outerR, cy + outerR);
+        rg.addColorStop(0, '#F7F0E4');
+        rg.addColorStop(0.6, '#DDD1BF');
+        rg.addColorStop(1, '#B3A48F');
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+        ctx.fillStyle = rg;
+        ctx.fill();
+
+        // Inner crema fluid buffer
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(fluidCanvas, cx - innerR, cy - innerR, innerR * 2, innerR * 2);
+
+        const vig = ctx.createRadialGradient(cx, cy, innerR * 0.78, cx, cy, innerR);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, 'rgba(28,16,10,0.34)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(cx - innerR, cy - innerR, innerR * 2, innerR * 2);
+
+        drawGuide(cx, cy, innerR);
+        ctx.restore();
+
+        // Splash droplets
+        for (let i = droplets.length - 1; i >= 0; i--) {
+          const dr = droplets[i];
+          dr.x += dr.vx * 0.016;
+          dr.y += dr.vy * 0.016;
+          dr.life -= 0.05;
+          if (dr.life <= 0) {
+            droplets.splice(i, 1);
+            continue;
+          }
+          ctx.beginPath();
+          ctx.arc(dr.x * canvasSize, dr.y * canvasSize, dr.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(244, 236, 224, ${dr.life.toFixed(2)})`;
+          ctx.fill();
+        }
+
+        // 2.5D Pitcher & stream
+        if (isPlaying && !isFinished) {
+          drawPitcher25D(spoutX * canvasSize, spoutY * canvasSize);
+        }
+      }
+
+      // ============================================================
+      // 10. UI TELEMETRY & LEVER SYNC
+      // ============================================================
+      function updateUI() {
+        const az = getAngleZone(pourAngle);
+        const hz = getHeightZone(pourHeight);
+        const sz = getSpeedZone(speedCms);
+        const fillPct = Math.round((cupMl / CUP_MAX_ML) * 100);
+
+        el.teleAngle.textContent = `${Math.round(pourAngle)}°`;
+        el.teleAngle.className = 'tele-value' + (az.warn ? ' danger' : (az.sweet ? ' accent' : ''));
+        el.teleAngleSub.textContent = az.label;
+
+        el.teleHeight.textContent = `${pourHeight.toFixed(1)} cm`;
+        el.teleHeightSub.textContent = hz.label;
+
+        el.teleSpeed.textContent = `${speedCms.toFixed(1)} cm/s`;
+        el.teleSpeedSub.textContent = sz;
+
+        el.teleFill.textContent = `${Math.min(120, fillPct)}%`;
+        el.teleFill.className = 'tele-value' + (fillPct > 100 ? ' danger' : ' accent');
+        el.telePitcher.textContent = `Pitcher ${Math.round(pitcherMl)} ml`;
+
+        // Left lever (Angle 0..60)
+        const aPct = Math.max(0, Math.min(100, (pourAngle / 60) * 100));
+        el.angleFill.style.height = `${aPct}%`;
+        el.angleThumb.style.bottom = `${aPct}%`;
+        el.leverAngleVal.textContent = `${Math.round(pourAngle)}°`;
+        el.angleZoneLbl.textContent = az.label;
+
+        // Right lever (Height 1.5..14.0)
+        const hPct = Math.max(0, Math.min(100, ((pourHeight - 1.5) / 12.5) * 100));
+        el.heightFill.style.height = `${hPct}%`;
+        el.heightThumb.style.bottom = `${hPct}%`;
+        el.leverHeightVal.textContent = `${pourHeight.toFixed(1)} cm`;
+        el.heightZoneLbl.textContent = hz.label;
+
+        // Stage badge
+        if (fillPct > 100) {
+          el.stageBadge.textContent = `LUBER! ${Math.round(cupMl)}/${CUP_MAX_ML} ml`;
+          el.stageBadge.className = 'stage-badge warn';
+        } else if (az.warn) {
+          el.stageBadge.textContent = `ROUGH DUMP · ${Math.round(pourAngle)}°`;
+          el.stageBadge.className = 'stage-badge warn';
+        } else if (az.sweet && hz.cls === 'draw') {
+          el.stageBadge.textContent = `SWEET SPOT · ${Math.round(cupMl)}/${CUP_MAX_ML} ml`;
+          el.stageBadge.className = 'stage-badge sweet';
+        } else {
+          el.stageBadge.textContent = `${hz.label.toUpperCase()} · ${Math.round(cupMl)}/${CUP_MAX_ML} ml`;
+          el.stageBadge.className = 'stage-badge';
+        }
+      }
+
+      // ============================================================
+      // 11. SCORING & 1080x1080 SHARE CARD EXPORTER
+      // ============================================================
+      function computeEvaluation() {
+        const half = GRID * 0.5;
+        let inter = 0, uni = 0, milkSum = 0, baseSum = 0, cupCells = 0;
+        let symDiff = 0, symCount = 0;
+
+        for (let y = 0; y < GRID; y++) {
+          const dy = (y - half) / half;
+          for (let x = 0; x < GRID; x++) {
+            const dx = (x - half) / half;
+            if (Math.hypot(dx, dy) > 0.94) continue;
+            const i = y * GRID + x;
+            cupCells++;
+            const m = milk[i];
+            const t = targetMask[i];
+            milkSum += m;
+            baseSum += baseTone[i];
+            inter += Math.min(m, t);
+            uni += Math.max(m, t);
+            if (x < half) {
+              const mirror = y * GRID + (GRID - 1 - x);
+              symDiff += Math.abs(m - milk[mirror]);
+              symCount++;
+            }
+          }
+        }
+
+        const acc = currentPattern === 'free'
+          ? 100
+          : Math.round(Math.min(100, Math.max(18, (uni > 1 ? inter / uni : 0) * 142)));
+
+        const baseRatio = cupCells ? baseSum / cupCells : 0;
+        const milkRatio = cupCells ? milkSum / cupCells : 0;
+        const contrastTarget = Math.max(0, 1 - Math.abs(milkRatio - 0.34) * 2.1);
+        const baseBonus = Math.min(1, baseRatio * 2.0 + (stats.baseMl >= 25 ? 0.35 : 0));
+        const contrast = Math.round(Math.min(100, Math.max(25, (contrastTarget * 0.65 + baseBonus * 0.35) * 100)));
+
+        const symRaw = symCount ? 1 - (symDiff / symCount) * 2.2 : 0.8;
+        const spillPen = Math.min(40, stats.spillCount * 6);
+        const dumpPen = Math.min(25, stats.dumpTime * 12);
+        const symmetry = Math.round(Math.min(100, Math.max(15, symRaw * 100 - spillPen - dumpPen)));
+
+        const total = currentPattern === 'free'
+          ? Math.round((contrast + symmetry) * 0.5)
+          : Math.round(acc * 0.50 + contrast * 0.25 + symmetry * 0.25);
+
+        let grade = 'C', label = 'Latihan Lagi';
+        if (total >= 88) { grade = 'S'; label = 'Head Barista Piyee'; }
+        else if (total >= 74) { grade = 'A'; label = 'Standar Barista Piyee'; }
+        else if (total >= 58) { grade = 'B'; label = 'Mulai Konsisten'; }
+
+        const tips = [];
+        if (stats.baseMl < 20) tips.push('Coba mulai tuang tinggi 8–11 cm dulu agar base crema karamel lebih rata.');
+        if (currentPattern !== 'free' && stats.maxCutSpeed < 12) tips.push('Tarik cut-through lebih cepat di atas 12 cm/s agar ujung pola lebih tajam.');
+        if (stats.dumpTime > 0.6) tips.push('Sudut tuang sempat terlalu curam (>47°) sehingga crema agak pecah.');
+        if (stats.spillCount > 0) tips.push(`Terdeteksi ${stats.spillCount} tumpahan di saucer; hentikan tuang sebelum 100%.`);
+        if (tips.length === 0) tips.push('Kontrol sudut, tinggi, dan kecepatan tuang sudah sangat halus dan presisi.');
+
+        return {
+          total, grade, label, acc, contrast, symmetry,
+          avgAngle: stats.angleSamples ? Math.round(stats.angleSum / stats.angleSamples) : 0,
+          avgDrawH: stats.drawHeightSamples ? (stats.drawHeightSum / stats.drawHeightSamples).toFixed(1) : '-',
+          maxCut: stats.maxCutSpeed.toFixed(1),
+          fillPct: Math.min(120, Math.round((cupMl / CUP_MAX_ML) * 100)),
+          feedback: tips.join(' ')
+        };
+      }
+
+      function renderTargetPreview(canvas) {
+        const tctx = canvas.getContext('2d');
+        const sz = canvas.width;
+        const img = tctx.createImageData(sz, sz);
+        for (let y = 0; y < sz; y++) {
+          const gy = Math.floor((y / sz) * GRID);
+          for (let x = 0; x < sz; x++) {
+            const gx = Math.floor((x / sz) * GRID);
+            const m = targetMask[gy * GRID + gx];
+            const p = (y * sz + x) * 4;
+            img.data[p] = 110 + (244 - 110) * m;
+            img.data[p + 1] = 62 + (236 - 62) * m;
+            img.data[p + 2] = 34 + (224 - 34) * m;
+            img.data[p + 3] = 255;
+          }
+        }
+        tctx.putImageData(img, 0, 0);
+      }
+
+      function finishSession() {
+        if (isFinished) return;
+        isFinished = true;
+        isPlaying = false;
+        isDemo = false;
+        el.demoBanner.classList.remove('show');
+        pourAngle = 0;
+        manualAngle = 0;
+        updateAudio(0, pourHeight, 0);
+        playCeramicTap(520);
+
+        const ev = computeEvaluation();
+        if (currentPattern !== 'free') safeSaveBest(currentPattern, ev.total);
+
+        el.resPatternKicker.textContent = PATTERNS[currentPattern].name;
+        el.resGradeBadge.textContent = ev.grade;
+        el.resTotalScore.textContent = `${ev.total} / 100`;
+        el.resGradeLabel.textContent = ev.label;
+        el.resAcc.textContent = `${ev.acc}%`;
+        el.resContrast.textContent = `${ev.contrast}%`;
+        el.resSymmetry.textContent = `${ev.symmetry}%`;
+        el.resFeedback.textContent = ev.feedback;
+
+        const uctx = el.resUserCanvas.getContext('2d');
+        uctx.clearRect(0, 0, 180, 180);
+        uctx.drawImage(fluidCanvas, 0, 0, 180, 180);
+
+        if (currentPattern === 'free') {
+          el.resTargetCard.style.display = 'none';
+        } else {
+          el.resTargetCard.style.display = 'block';
+          renderTargetPreview(el.resTargetCanvas);
+        }
+
+        el.resultOverlay.classList.remove('hidden');
+      }
+
+      function exportSharePNG() {
+        const ev = computeEvaluation();
+        const c = document.createElement('canvas');
+        c.width = 1080;
+        c.height = 1080;
+        const g = c.getContext('2d');
+
+        g.fillStyle = '#1A1917';
+        g.fillRect(0, 0, 1080, 1080);
+
+        g.fillStyle = '#24221F';
+        g.strokeStyle = 'rgba(244,236,224,0.18)';
+        g.lineWidth = 3;
+        g.beginPath();
+        g.roundRect(56, 56, 968, 968, 42);
+        g.fill();
+        g.stroke();
+
+        g.textAlign = 'center';
+        g.fillStyle = '#EAB308';
+        g.font = '700 26px "Plus Jakarta Sans", sans-serif';
+        g.fillText('PIYEE COFFEE · SIP AND PLAY', 540, 130);
+
+        g.fillStyle = '#F4ECE0';
+        g.font = '800 52px "Syne", sans-serif';
+        g.fillText(PATTERNS[currentPattern].name, 540, 198);
+
+        // Cup + Saucer
+        g.beginPath();
+        g.arc(540, 495, 250, 0, Math.PI * 2);
+        g.fillStyle = '#2C1A12';
+        g.fill();
+
+        g.beginPath();
+        g.arc(540, 495, 218, 0, Math.PI * 2);
+        g.fillStyle = '#E5DAC8';
+        g.fill();
+
+        g.save();
+        g.beginPath();
+        g.arc(540, 495, 194, 0, Math.PI * 2);
+        g.clip();
+        g.drawImage(fluidCanvas, 346, 301, 388, 388);
+        g.restore();
+
+        // Grade Pill
+        g.fillStyle = '#EAB308';
+        g.beginPath();
+        g.roundRect(350, 775, 380, 74, 37);
+        g.fill();
+        g.fillStyle = '#1A1917';
+        g.font = '800 36px "Syne", sans-serif';
+        g.fillText(`GRADE ${ev.grade} · ${ev.total}/100`, 540, 825);
+
+        // Telemetry row
+        g.fillStyle = '#E5DAC8';
+        g.font = '600 24px "JetBrains Mono", monospace';
+        g.fillText(`SUDUT ${ev.avgAngle}°  |  TINGGI ${ev.avgDrawH}cm  |  CUT ${ev.maxCut}cm/s  |  ISI ${ev.fillPct}%`, 540, 905);
+
+        g.fillStyle = 'rgba(229,218,200,0.6)';
+        g.font = '600 24px "Plus Jakarta Sans", sans-serif';
+        g.fillText('@piyee.coffee · Tidar, Malang', 540, 972);
+
+        try {
+          const a = document.createElement('a');
+          a.download = `piyee-barista-${currentPattern}-${ev.total}.png`;
+          a.href = c.toDataURL('image/png');
+          a.click();
+          showToast('Kartu PNG 1080x1080 berhasil diunduh.');
+        } catch {
+          showToast('Browser tidak mengizinkan unduh langsung.');
+        }
+      }
+
+      // ============================================================
+      // 12. RESET, DEMO HEART POUR & GYROSCOPE
+      // ============================================================
+      function resetCup() {
+        milk.fill(0);
+        milkPrev.fill(0);
+        baseTone.fill(0);
+        disturb.fill(0);
+        spills = [];
+        droplets = [];
+        cupMl = CUP_START_ML;
+        pitcherMl = PITCHER_MAX_ML;
+        pourAngle = 0;
+        manualAngle = 0;
+        speedCms = 0;
+        isFinished = false;
+        isDemo = false;
+        el.demoBanner.classList.remove('show');
+        stats.baseMl = 0; stats.drawMl = 0; stats.maxCutSpeed = 0;
+        stats.dumpTime = 0; stats.angleSum = 0; stats.angleSamples = 0;
+        stats.drawHeightSum = 0; stats.drawHeightSamples = 0; stats.spillCount = 0;
+        buildTargetMask(currentPattern);
+        renderFluidBuffer();
+        updateUI();
+        el.patternBtn.textContent = PATTERNS[currentPattern].short;
+      }
+
+      function runDemoStep(now) {
+        const t = (now - demoStartTime) / 1000;
+        if (t < 2.2) {
+          // Stage 1: High pour base integration
+          targetHeight = 9.8;
+          manualAngle = 24;
+          const ang = t * 5.2;
+          targetSpoutX = 0.5 + Math.cos(ang) * 0.14;
+          targetSpoutY = 0.5 + Math.sin(ang) * 0.14;
+        } else if (t < 5.0) {
+          // Stage 2: Low pour sweet spot push for plump heart
+          targetHeight = 2.6;
+          manualAngle = 31;
+          targetSpoutX = 0.5;
+          targetSpoutY = 0.44 + Math.sin((t - 2.2) * 3.0) * 0.018;
+        } else if (t < 5.75) {
+          // Stage 3: Fast cut-through slice downward
+          targetHeight = 3.2;
+          manualAngle = 20;
+          const p = (t - 5.0) / 0.75;
+          targetSpoutX = 0.5;
+          targetSpoutY = 0.36 + p * 0.36;
+        } else {
+          // Finish demo gently
+          isDemo = false;
+          manualAngle = 0;
+          el.demoBanner.classList.remove('show');
+          showToast('Demo selesai! Coba tuang versimu sendiri.');
+        }
+      }
+
+      function startDemo() {
+        initAudio();
+        currentPattern = 'heart';
+        el.startOverlay.classList.add('hidden');
+        el.resultOverlay.classList.add('hidden');
+        resetCup();
+        isPlaying = true;
+        isDemo = true;
+        demoStartTime = performance.now();
+        el.demoBanner.classList.add('show');
+      }
+
+      function onDeviceOrientation(e) {
+        if (typeof e.beta !== 'number') return;
+        sensorAvailable = true;
+        rawBeta = betaFilter.step(e.beta);
+        rawGamma = gammaFilter.step(typeof e.gamma === 'number' ? e.gamma : 0);
+        if (baseBeta === null) {
+          baseBeta = rawBeta;
+          baseGamma = rawGamma;
+        }
+      }
+
+      function onDeviceMotion(e) {
+        if (!gyroAutoLift || controlMode !== 'gyro' || !e.acceleration) return;
+        const az = e.acceleration.z || 0;
+        if (Math.abs(az) > 0.35) {
+          accelLiftVel += az * 0.14;
+          targetHeight = Math.max(1.5, Math.min(14.0, targetHeight + accelLiftVel));
+          accelLiftVel *= 0.8;
+        }
+      }
+
+      function fallbackToTouch(reason) {
+        controlMode = 'touch';
+        el.modeBtn.textContent = 'Touch';
+        el.modeBtn.classList.remove('mode-gyro');
+        el.sensorNotice.textContent = reason;
+        el.sensorNotice.classList.add('show');
+      }
+
+      async function activateGyro() {
+        initAudio();
+        el.startOverlay.classList.add('hidden');
+        isPlaying = true;
+        resetCup();
+
+        const isIframe = (() => {
+          try { return window.self !== window.top; } catch { return true; }
+        })();
+
+        if (typeof DeviceOrientationEvent === 'undefined') {
+          fallbackToTouch('Sensor Gyro tidak tersedia di perangkat ini — otomatis beralih ke mode Touch/Slider.');
+          return;
+        }
+
+        try {
+          if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+            const perm = await DeviceOrientationEvent.requestPermission();
+            if (perm !== 'granted') {
+              fallbackToTouch('Izin Gyroscope ditolak — menggunakan mode Touch/Slider.');
+              return;
+            }
+          }
+          baseBeta = null;
+          sensorAvailable = false;
+          window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
+          window.addEventListener('devicemotion', onDeviceMotion, { passive: true });
+
+          controlMode = 'gyro';
+          el.modeBtn.textContent = 'Gyro';
+          el.modeBtn.classList.add('mode-gyro');
+          el.sensorNotice.classList.remove('show');
+          showToast('Gyro aktif. Tekan Kalibrasi saat posisi nyaman.');
+
+          setTimeout(() => {
+            if (!sensorAvailable && controlMode === 'gyro') {
+              window.removeEventListener('deviceorientation', onDeviceOrientation);
+              window.removeEventListener('devicemotion', onDeviceMotion);
+              fallbackToTouch(isIframe
+                ? 'Gyro diblokir di iframe Google Sites — otomatis beralih ke mode Touch/Slider.'
+                : 'Tidak ada data sensor terdeteksi — otomatis beralih ke mode Touch/Slider.');
+            }
+          }, 900);
+        } catch {
+          fallbackToTouch('Gagal mengakses sensor Gyro — otomatis beralih ke mode Touch/Slider.');
+        }
+      }
+
+      // ============================================================
+      // 13. EVENT BINDINGS (CANVAS, LEVERS, KEYBOARD)
+      // ============================================================
+      function bindVerticalLever(track, onChange) {
+        let active = false;
+        const apply = (clientY) => {
+          const rect = track.getBoundingClientRect();
+          const norm = 1 - Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+          onChange(norm);
+        };
+        track.addEventListener('pointerdown', (e) => {
+          initAudio();
+          active = true;
+          isDemo = false;
+          el.demoBanner.classList.remove('show');
+          track.setPointerCapture(e.pointerId);
+          apply(e.clientY);
+        });
+        track.addEventListener('pointermove', (e) => { if (active) apply(e.clientY); });
+        track.addEventListener('pointerup', (e) => { active = false; try { track.releasePointerCapture(e.pointerId); } catch {} });
+        track.addEventListener('pointercancel', () => { active = false; });
+      }
+
+      bindVerticalLever(el.angleTrack, (norm) => { manualAngle = norm * 60; });
+      bindVerticalLever(el.heightTrack, (norm) => { targetHeight = 1.5 + norm * 12.5; });
+
+      function setPointerFromEvent(e) {
+        const rect = el.cupCanvas.getBoundingClientRect();
+        targetSpoutX = Math.max(0.05, Math.min(0.95, (e.clientX - rect.left) / rect.width));
+        targetSpoutY = Math.max(0.05, Math.min(0.95, (e.clientY - rect.top) / rect.height));
+      }
+
+      el.cupCanvas.addEventListener('pointerdown', (e) => {
+        if (!isPlaying || isFinished) return;
+        initAudio();
+        isDemo = false;
+        el.demoBanner.classList.remove('show');
+        el.cupCanvas.setPointerCapture(e.pointerId);
+        pointerActive = true;
+        setPointerFromEvent(e);
+        if (controlMode === 'touch' && manualAngle < 9) manualAngle = 28;
+      });
+      el.cupCanvas.addEventListener('pointermove', (e) => {
+        if (!isPlaying || isFinished) return;
+        setPointerFromEvent(e);
+      });
+      el.cupCanvas.addEventListener('pointerup', (e) => {
+        pointerActive = false;
+        if (controlMode === 'touch') manualAngle = 0;
+        try { el.cupCanvas.releasePointerCapture(e.pointerId); } catch {}
+      });
+      el.cupCanvas.addEventListener('pointercancel', () => {
+        pointerActive = false;
+        if (controlMode === 'touch') manualAngle = 0;
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        keys[k] = true;
+        if (k === ' ') {
+          e.preventDefault();
+          startDemo();
+        }
+      });
+      window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+      // Buttons
+      el.patternGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.pattern-opt');
+        if (!btn) return;
+        el.patternGrid.querySelectorAll('.pattern-opt').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        currentPattern = btn.dataset.pattern;
+      });
+
+      el.gyroSubHybrid.addEventListener('click', () => {
+        gyroSubMode = 'hybrid';
+        el.gyroSubHybrid.classList.add('active');
+        el.gyroSubFull.classList.remove('active');
+      });
+      el.gyroSubFull.addEventListener('click', () => {
+        gyroSubMode = 'full';
+        el.gyroSubFull.classList.add('active');
+        el.gyroSubHybrid.classList.remove('active');
+      });
+      el.invertPitchBtn.addEventListener('click', () => {
+        invertPitch = !invertPitch;
+        el.invertPitchBtn.classList.toggle('active', invertPitch);
+      });
+      el.autoLiftBtn.addEventListener('click', () => {
+        gyroAutoLift = !gyroAutoLift;
+        el.autoLiftBtn.classList.toggle('active', gyroAutoLift);
+      });
+
+      el.startGyroBtn.addEventListener('click', activateGyro);
+      el.startTouchBtn.addEventListener('click', () => {
+        initAudio();
+        controlMode = 'touch';
+        el.modeBtn.textContent = 'Touch';
+        el.modeBtn.classList.remove('mode-gyro');
+        el.startOverlay.classList.add('hidden');
+        isPlaying = true;
+        resetCup();
+      });
+      el.startDemoBtn.addEventListener('click', startDemo);
+
+      el.patternBtn.addEventListener('click', () => {
+        isPlaying = false;
+        isDemo = false;
+        el.demoBanner.classList.remove('show');
+        el.startOverlay.classList.remove('hidden');
+      });
+
+      el.guideBtn.addEventListener('click', () => {
+        showGuide = !showGuide;
+        el.guideBtn.classList.toggle('active', showGuide);
+      });
+
+      el.modeBtn.addEventListener('click', () => {
+        if (controlMode === 'gyro') {
+          fallbackToTouch('Beralih manual ke mode Touch/Slider.');
+        } else {
+          activateGyro();
+        }
+      });
+
+      el.simGyroBtn.addEventListener('click', () => {
+        if (controlMode === 'sim') {
+          controlMode = 'touch';
+          el.simGyroBtn.classList.remove('active');
+          showToast('Simulasi Gyro dimatikan.');
+        } else {
+          controlMode = 'sim';
+          el.simGyroBtn.classList.add('active');
+          isPlaying = true;
+          el.startOverlay.classList.add('hidden');
+          showToast('Simulasi Gyro aktif (Q/E Sudut, W/S Tinggi, Panah Geser).');
+        }
+      });
+
+      el.muteBtn.addEventListener('click', () => {
+        muted = !muted;
+        el.iconAudioOn.style.display = muted ? 'none' : '';
+        el.iconAudioOff.style.display = muted ? '' : 'none';
+        if (muted) updateAudio(0, pourHeight, 0);
+      });
+
+      el.calibBtn.addEventListener('click', () => {
+        baseBeta = rawBeta;
+        baseGamma = rawGamma;
+        showToast('Posisi sensor berhasil dikalibrasi.');
+      });
+
+      el.resetBtn.addEventListener('click', () => {
+        playCeramicTap(740);
+        resetCup();
+        isPlaying = true;
+        showToast('Cangkir espresso di-reset.');
+      });
+
+      el.finishBtn.addEventListener('click', finishSession);
+      el.exportPngBtn.addEventListener('click', exportSharePNG);
+      el.retryBtn.addEventListener('click', () => {
+        el.resultOverlay.classList.add('hidden');
+        isPlaying = true;
+        resetCup();
+      });
+      el.changePatternModalBtn.addEventListener('click', () => {
+        el.resultOverlay.classList.add('hidden');
+        el.startOverlay.classList.remove('hidden');
+      });
+
+      // ============================================================
+      // 14. MAIN ANIMATION LOOP
+      // ============================================================
+      let lastT = performance.now();
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastT) / 1000);
+        lastT = now;
+
+        if (isDemo) runDemoStep(now);
+
+        // Keyboard fine tuning
+        if (keys['q']) manualAngle = Math.max(0, manualAngle - 42 * dt);
+        if (keys['e']) manualAngle = Math.min(60, manualAngle + 42 * dt);
+        if (keys['w']) targetHeight = Math.min(14, targetHeight + 7.5 * dt);
+        if (keys['s']) targetHeight = Math.max(1.5, targetHeight - 7.5 * dt);
+        if (keys['arrowleft']) targetSpoutX = Math.max(0.08, targetSpoutX - 0.55 * dt);
+        if (keys['arrowright']) targetSpoutX = Math.min(0.92, targetSpoutX + 0.55 * dt);
+        if (keys['arrowup']) targetSpoutY = Math.max(0.08, targetSpoutY - 0.55 * dt);
+        if (keys['arrowdown']) targetSpoutY = Math.min(0.92, targetSpoutY + 0.55 * dt);
+
+        // Compute active pouring angle
+        if (controlMode === 'gyro' && sensorAvailable && baseBeta !== null && !isDemo) {
+          let pitch = rawBeta - baseBeta;
+          if (invertPitch) pitch = -pitch;
+          const gyroDeg = Math.max(0, Math.min(60, (pitch - 3) * 1.9));
+          pourAngle += (gyroDeg - pourAngle) * 0.25;
+
+          const roll = rawGamma - (baseGamma || 0);
+          if (gyroSubMode === 'full') {
+            targetSpoutX = Math.max(0.1, Math.min(0.9, 0.5 + (roll / 32) * 0.36));
+          }
+          if (gyroAutoLift && Math.abs(roll) > 12 && gyroSubMode === 'hybrid') {
+            targetHeight = Math.max(1.5, Math.min(14, targetHeight + (roll > 0 ? 1 : -1) * dt * 2.2));
+          }
+        } else {
+          pourAngle += (manualAngle - pourAngle) * 0.28;
+        }
+
+        pourHeight += (targetHeight - pourHeight) * 0.22;
+
+        // Smooth spout inertia & velocity in cm/s (cup diameter ≈ 8.2 cm)
+        lastSpoutX = spoutX;
+        lastSpoutY = spoutY;
+        spoutX += (targetSpoutX - spoutX) * 0.34;
+        spoutY += (targetSpoutY - spoutY) * 0.34;
+
+        velX = (spoutX - lastSpoutX) / Math.max(0.004, dt);
+        velY = (spoutY - lastSpoutY) / Math.max(0.004, dt);
+        const instantSpeedCms = Math.hypot(velX, velY) * 12.8;
+        speedCms = speedFilter.step(instantSpeedCms);
+
+        // Subtle yaw rotation aligned to horizontal motion
+        if (instantSpeedCms > 2.5) {
+          const desiredYaw = Math.max(-1.1, Math.min(0.25, -0.45 + velX * 0.12));
+          spoutYaw += (desiredYaw - spoutYaw) * 0.15;
+        }
+
+        const flow = computeFlowFromAngle(pourAngle);
+        if (isPlaying && !isFinished) {
+          updateAudio(flow, pourHeight, pourAngle);
+          if (flow > 0.005) {
+            const { cx, cy, innerR } = getCupGeom();
+            const px = spoutX * canvasSize;
+            const py = spoutY * canvasSize;
+            const nx = (px - cx) / innerR;
+            const ny = (py - cy) / innerR;
+            const dist = Math.hypot(nx, ny);
+
+            if (dist <= 0.99 && cupMl <= CUP_MAX_ML * 1.02) {
+              stepFluidPhysics(nx, ny, dt);
+            } else if (now - lastSpillAt > 130) {
+              lastSpillAt = now;
+              stats.spillCount++;
+              const ang = Math.atan2(ny || 0.2, nx || 0.2);
+              if (spills.length < 34) {
+                spills.push({
+                  dx: Math.cos(ang) * (1.03 + Math.random() * 0.14),
+                  dy: Math.sin(ang) * (1.03 + Math.random() * 0.14),
+                  r: 4 + Math.random() * 6
+                });
+              }
+            }
+          }
+          relaxRipples();
+          renderFluidBuffer();
+          updateUI();
+        }
+
+        renderScene();
+        requestAnimationFrame(tick);
+      }
+
+      // Boot
+      resizeCanvas();
+      buildTargetMask(currentPattern);
+      renderFluidBuffer();
+      updateUI();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
